@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Focus Timer</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1e222b;
+    --border: #2a2f3a;
+    --text: #e8eaed;
+    --muted: #8b93a5;
+    --accent: #6ee7b7;
+    --accent-2: #60a5fa;
+    --danger: #f87171;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(1200px 600px at 50% -10%, #1a2030 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+  .app {
+    width: 100%;
+    max-width: 480px;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    text-align: center;
+    margin: 0 0 24px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  .timer-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px 24px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+  .mode-tab {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .mode-tab.active {
+    background: var(--panel-2);
+    color: var(--text);
+    border-color: var(--accent);
+  }
+  .time-display {
+    font-size: 72px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 2px;
+    margin: 8px 0 4px;
+  }
+  .time-display.running { color: var(--accent); }
+  .session-label {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+  .ring-wrap { position: relative; width: 220px; height: 220px; margin: 0 auto 24px; }
+  svg { transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--panel-2); stroke-width: 8; }
+  .ring-fg { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+  .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .controls { display: flex; gap: 10px; justify-content: center; }
+  button.ctrl {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  button.ctrl:active { transform: scale(0.96); }
+  .btn-primary { background: var(--accent); color: #0b1210; }
+  .btn-secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent-2); }
+
+  .todo-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .todo-card h2 { font-size: 14px; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  .todo-input-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .todo-input-row input {
+    flex: 1;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+  }
+  .todo-input-row input:focus { border-color: var(--accent-2); }
+  .todo-input-row button {
+    background: var(--accent-2);
+    color: #0b1220;
+    border: none;
+    border-radius: 8px;
+    padding: 0 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .todo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+  .todo-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel-2);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .todo-item input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+  .todo-item .txt { flex: 1; font-size: 14px; word-break: break-word; }
+  .todo-item.done .txt { text-decoration: line-through; color: var(--muted); }
+  .todo-item .pomo-count { font-size: 11px; color: var(--muted); background: #10131a; padding: 2px 6px; border-radius: 6px; flex-shrink: 0; }
+  .todo-item .del { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 16px; opacity: 0.6; flex-shrink: 0; }
+  .todo-item .del:hover { opacity: 1; }
+  .empty-state { color: var(--muted); font-size: 13px; text-align: center; padding: 16px 0; }
+  .active-task { font-size: 12px; color: var(--accent); margin-top: -12px; margin-bottom: 20px; min-height: 16px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>⏱ FOCUS TIMER</h1>
+
+  <div class="timer-card">
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="focus" data-min="25">집중 25</button>
+      <button class="mode-tab" data-mode="short" data-min="5">짧은휴식 5</button>
+      <button class="mode-tab" data-mode="long" data-min="15">긴휴식 15</button>
+    </div>
+
+    <div class="ring-wrap">
+      <svg width="220" height="220">
+        <circle class="ring-bg" cx="110" cy="110" r="98"></circle>
+        <circle class="ring-fg" id="ring" cx="110" cy="110" r="98" stroke-dasharray="615.75"></circle>
+      </svg>
+      <div class="ring-center">
+        <div class="time-display" id="timeDisplay">25:00</div>
+        <div class="session-label" id="sessionLabel">집중할 준비 되셨나요?</div>
+      </div>
+    </div>
+
+    <div class="active-task" id="activeTask"></div>
+
+    <div class="controls">
+      <button class="ctrl btn-primary" id="startBtn">시작</button>
+      <button class="ctrl btn-secondary" id="resetBtn">리셋</button>
+    </div>
+  </div>
+
+  <div class="todo-card">
+    <h2>오늘 할 일</h2>
+    <div class="todo-input-row">
+      <input type="text" id="todoInput" placeholder="할 일을 입력하고 Enter" maxlength="100">
+      <button id="addBtn">추가</button>
+    </div>
+    <ul class="todo-list" id="todoList"></ul>
+  </div>
+</div>
+
+<audio id="dingSound" preload="auto">
+  <source src="data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAgD4AAIA+AAABAAgAZGF0YQ==" type="audio/wav">
+</audio>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'focus-timer-todos-v1';
+  const RADIUS = 98;
+  const CIRC = 2 * Math.PI * RADIUS;
+
+  const modes = { focus: 25, short: 5, long: 15 };
+  let currentMode = 'focus';
+  let totalSeconds = modes.focus * 60;
+  let remaining = totalSeconds;
+  let running = false;
+  let timerId = null;
+  let activeTaskId = null;
+
+  const timeDisplay = document.getElementById('timeDisplay');
+  const sessionLabel = document.getElementById('sessionLabel');
+  const ring = document.getElementById('ring');
+  const startBtn = document.getElementById('startBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const activeTaskEl = document.getElementById('activeTask');
+  const todoInput = document.getElementById('todoInput');
+  const addBtn = document.getElementById('addBtn');
+  const todoList = document.getElementById('todoList');
+
+  ring.setAttribute('stroke-dasharray', CIRC);
+
+  function loadTodos() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch (e) { return []; }
+  }
+  function saveTodos(todos) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+    } catch (e) {}
+  }
+  let todos = loadTodos();
+
+  function renderTodos() {
+    todoList.innerHTML = '';
+    if (todos.length === 0) {
+      todoList.innerHTML = '<div class="empty-state">아직 할 일이 없어요. 하나 추가해보세요!</div>';
+    }
+    todos.forEach(todo => {
+      const li = document.createElement('li');
+      li.className = 'todo-item' + (todo.done ? ' done' : '');
+      li.innerHTML = `
+        <input type="checkbox" ${todo.done ? 'checked' : ''}>
+        <span class="txt">${escapeHtml(todo.text)}</span>
+        <span class="pomo-count">🍅 ${todo.pomos || 0}</span>
+        <button class="del">✕</button>
+      `;
+      li.querySelector('input').addEventListener('change', () => {
+        todo.done = !todo.done;
+        saveTodos(todos);
+        renderTodos();
+      });
+      li.querySelector('.del').addEventListener('click', () => {
+        todos = todos.filter(t => t.id !== todo.id);
+        if (activeTaskId === todo.id) { activeTaskId = null; updateActiveTaskLabel(); }
+        saveTodos(todos);
+        renderTodos();
+      });
+      li.querySelector('.txt').addEventListener('click', () => {
+        activeTaskId = todo.id;
+        updateActiveTaskLabel();
+      });
+      todoList.appendChild(li);
+    });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function addTodo() {
+    const text = todoInput.value.trim();
+    if (!text) return;
+    todos.push({ id: Date.now(), text, done: false, pomos: 0 });
+    todoInput.value = '';
+    saveTodos(todos);
+    renderTodos();
+  }
+  addBtn.addEventListener('click', addTodo);
+  todoInput.addEventListener('keydown', e => { if (e.key === 'Enter') addTodo(); });
+
+  function updateActiveTaskLabel() {
+    if (activeTaskId == null) { activeTaskEl.textContent = ''; return; }
+    const t = todos.find(t => t.id === activeTaskId);
+    activeTaskEl.textContent = t ? `▸ ${t.text}` : '';
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60).toString().padStart(2, '0');
+    const s = Math.floor(sec % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function updateDisplay() {
+    timeDisplay.textContent = formatTime(remaining);
+    timeDisplay.classList.toggle('running', running);
+    const progress = 1 - remaining / totalSeconds;
+    ring.style.strokeDashoffset = CIRC * (1 - progress);
+    document.title = running ? `${formatTime(remaining)} · Focus Timer` : 'Focus Timer';
+  }
+
+  function setMode(mode) {
+    if (running) return;
+    currentMode = mode;
+    totalSeconds = modes[mode] * 60;
+    remaining = totalSeconds;
+    document.querySelectorAll('.mode-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+    sessionLabel.textContent = mode === 'focus' ? '집중할 준비 되셨나요?' : '잠시 쉬어가요';
+    updateDisplay();
+  }
+
+  document.querySelectorAll('.mode-tab').forEach(btn => {
+    btn.addEventListener('click', () => setMode(btn.dataset.mode));
+  });
+
+  function tick() {
+    remaining -= 1;
+    if (remaining <= 0) {
+      remaining = 0;
+      updateDisplay();
+      finishSession();
+      return;
+    }
+    updateDisplay();
+  }
+
+  function finishSession() {
+    clearInterval(timerId);
+    running = false;
+    startBtn.textContent = '시작';
+    playDing();
+    if (currentMode === 'focus' && activeTaskId != null) {
+      const t = todos.find(t => t.id === activeTaskId);
+      if (t) { t.pomos = (t.pomos || 0) + 1; saveTodos(todos); renderTodos(); }
+    }
+    sessionLabel.textContent = currentMode === 'focus' ? '수고했어요! 휴식하세요 🎉' : '휴식 끝, 다시 집중해볼까요?';
+    if (Notification && Notification.permission === 'granted') {
+      new Notification(currentMode === 'focus' ? '집중 시간 완료!' : '휴식 시간 완료!');
+    }
+  }
+
+  function playDing() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.15, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+      o.start();
+      o.stop(ctx.currentTime + 0.6);
+    } catch (e) {}
+  }
+
+  startBtn.addEventListener('click', () => {
+    if (running) {
+      running = false;
+      clearInterval(timerId);
+      startBtn.textContent = '시작';
+    } else {
+      running = true;
+      startBtn.textContent = '일시정지';
+      if (Notification && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+      timerId = setInterval(tick, 1000);
+    }
+    updateDisplay();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    running = false;
+    clearInterval(timerId);
+    startBtn.textContent = '시작';
+    remaining = totalSeconds;
+    updateDisplay();
+  });
+
+  renderTodos();
+  updateDisplay();
+})();
+</script>
+</body>
+</html>

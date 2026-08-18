@@ -338,7 +338,7 @@
       if (t) { t.pomos = (t.pomos || 0) + 1; saveTodos(todos); renderTodos(); }
     }
     sessionLabel.textContent = currentMode === 'focus' ? '수고했어요! 휴식하세요 🎉' : '휴식 끝, 다시 집중해볼까요?';
-    if (Notification && Notification.permission === 'granted') {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       new Notification(currentMode === 'focus' ? '집중 시간 완료!' : '휴식 시간 완료!');
     }
   }
@@ -365,7 +365,7 @@
     } else {
       running = true;
       startBtn.textContent = '일시정지';
-      if (Notification && Notification.permission === 'default') {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
         Notification.requestPermission();
       }
       timerId = setInterval(tick, 1000);
